@@ -3,7 +3,7 @@ import {
   Activity, Box, ChevronDown, CircleHelp, Command, Cuboid, FileCode2,
   Folder, Gamepad2, Grid2X2, Layers3, Maximize2, MoreHorizontal,
   PanelLeftClose, Play, Plus, Search, Settings2, ShieldCheck, Sparkles,
-  Square, Terminal, Undo2, Redo2, Pause, X, Trash2, Server, Copy
+  Square, Terminal, Undo2, Redo2, Pause, X, Trash2, Server
 } from 'lucide-react';
 
 type Tab = 'Inicio' | 'Modelo' | 'Prueba' | 'Vista';
@@ -21,6 +21,7 @@ const initialObjects: SceneObject[] = [
 ];
 export default function App() {
   const [tab,setTab] = useState<Tab>('Inicio');
+  const [menuOpen,setMenuOpen] = useState<Tab|null>(null);
   const [objects,setObjects] = useState<SceneObject[]>(initialObjects);
   const [selected,setSelected] = useState<string>('Workspace');
   const [selectedService,setSelectedService] = useState<ServiceName>('Workspace');
@@ -62,13 +63,65 @@ export default function App() {
   };
   const runCommand=()=>{
     const value=command.trim(); if(!value)return;
+    const lower=value.toLowerCase();
     log('> '+value);
-    if(value.toLowerCase()==='clear'){setLogs([]);}
-    else if(value.toLowerCase()==='add part'){addObject('Part');}
-    else if(value.toLowerCase()==='add folder'){addObject('Folder');}
-    else log('[INFO] Comandos disponibles: add part, add folder, clear.');
+    const selectedNow=objects.find(o=>String(o.id)===selected);
+    if(lower==='help'||lower==='ayuda'){
+      log('[HELP] add part | add folder | add script | add model | delete | duplicate | clear | play | stop | show explorer/properties/services/output | hide explorer/properties/services/output | select nombre | rename nombre | move x y z | size x y z | color #hex | transparency 0-1');
+    } else if(lower==='clear'){setLogs([]);}
+    else if(lower==='add part'){addObject('Part');}
+    else if(lower==='add folder'){addObject('Folder');}
+    else if(lower==='add script'){addObject('Script');}
+    else if(lower==='add model'){addObject('Model');}
+    else if(lower==='delete'){if(selectedNow)deleteSelected();else log('[WARN] Selecciona un objeto primero.');}
+    else if(lower==='duplicate'){
+      if(selectedNow){const id=nextId;const copy={...selectedNow,id,name:selectedNow.name+'Copy'};setObjects(old=>[...old,copy]);setNextId(id+1);setSelected(String(id));log('[INSERT] '+copy.name+' duplicado.');}
+      else log('[WARN] Selecciona un objeto primero.');
+    } else if(lower==='play'){startPlay();}
+    else if(lower==='stop'){stopPlay();}
+    else if(lower.startsWith('show ')||lower.startsWith('hide ')){
+      const [verb,target]=lower.split(/\\s+/,2);const open=verb==='show';
+      if(target==='explorer')setExplorerOpen(open);
+      else if(target==='properties')setPropertiesOpen(open);
+      else if(target==='services')setServicesOpen(open);
+      else if(target==='output')setOutputOpen(open);
+      else if(target==='command')setCommandOpen(open);
+      else log('[WARN] Panel desconocido: '+target);
+    } else if(lower.startsWith('select ')){
+      const name=value.slice(7).trim().toLowerCase();const found=objects.find(o=>o.name.toLowerCase()===name);
+      if(found){setSelected(String(found.id));setSelectedService(found.parent);log('[SELECT] '+found.name+' seleccionado.');}
+      else log('[WARN] No existe un objeto llamado '+name+'.');
+    } else if(lower.startsWith('rename ')){
+      if(selectedNow){const name=value.slice(7).trim();if(name){setObjects(old=>old.map(o=>o.id===selectedNow.id?{...o,name}:o));log('[EDIT] Nombre cambiado a '+name+'.');}}
+      else log('[WARN] Selecciona un objeto primero.');
+    } else if(lower.startsWith('move ')||lower.startsWith('size ')){
+      if(!selectedNow)log('[WARN] Selecciona un objeto primero.');
+      else {const parts=value.split(/\\s+/).slice(1).map(Number);if(parts.length!==3||parts.some(n=>!Number.isFinite(n)))log('[ERROR] Usa tres números: '+(lower.startsWith('move')?'move x y z':'size x y z'));
+      else if(lower.startsWith('move')){setObjects(old=>old.map(o=>o.id===selectedNow.id?{...o,position:parts as [number,number,number]}:o));log('[EDIT] Posición actualizada.');}
+      else {setObjects(old=>old.map(o=>o.id===selectedNow.id?{...o,size:parts as [number,number,number]}:o));log('[EDIT] Tamaño actualizado.');}}
+    } else if(lower.startsWith('color ')){
+      if(selectedNow){const color=value.slice(6).trim();if(/^#[0-9a-f]{6}$/i.test(color)){updateSelected({color});log('[EDIT] Color actualizado.');}else log('[ERROR] Usa formato hexadecimal, por ejemplo #ff8800.');}
+      else log('[WARN] Selecciona un objeto primero.');
+    } else if(lower.startsWith('transparency ')){
+      const amount=Number(value.slice(13));if(selectedNow&&Number.isFinite(amount)&&amount>=0&&amount<=1){updateSelected({transparency:amount});log('[EDIT] Transparencia actualizada.');}else log('[ERROR] Usa un valor de 0 a 1 y selecciona un objeto.');
+    } else log('[ERROR] Comando no reconocido. Escribe help para ver los comandos.');
     setCommand('');
   };
+  const menuItems:Record<Tab,{label:string;action:()=>void}[]> = {
+    Inicio:[
+      {label:'Insertar Part',action:()=>addObject('Part')},{label:'Insertar Folder',action:()=>addObject('Folder')},{label:'Insertar Script',action:()=>addObject('Script')},{label:'Mostrar Output',action:()=>setOutputOpen(true)},{label:'Command Bar',action:()=>setCommandOpen(true)}
+    ],
+    Modelo:[
+      {label:'Crear Part',action:()=>addObject('Part')},{label:'Crear Model',action:()=>addObject('Model')},{label:'Duplicar seleccionado',action:()=>{if(selectedObject){const id=nextId;setObjects(old=>[...old,{...selectedObject,id,name:selectedObject.name+'Copy'}]);setNextId(id+1);setSelected(String(id));log('[INSERT] Objeto duplicado.');}else log('[WARN] Selecciona un objeto.');}},{label:'Eliminar seleccionado',action:deleteSelected}
+    ],
+    Prueba:[
+      {label:'Iniciar Play',action:startPlay},{label:'Pausar / Reanudar',action:()=>{if(playing){setPaused(v=>!v);log(paused?'[PLAY] Reanudado.':'[PAUSE] Vista previa pausada.');}else log('[WARN] Inicia Play primero.');}},{label:'Detener prueba',action:stopPlay}
+    ],
+    Vista:[
+      {label:'Alternar Explorer',action:()=>setExplorerOpen(v=>!v)},{label:'Alternar Properties',action:()=>setPropertiesOpen(v=>!v)},{label:'Alternar Services',action:()=>setServicesOpen(v=>!v)},{label:'Alternar Output',action:()=>setOutputOpen(v=>!v)},{label:'Alternar Command Bar',action:()=>setCommandOpen(v=>!v)}
+    ]
+  };
+  const chooseMenuItem=(action:()=>void)=>{action();setMenuOpen(null);};
   const startPlay=()=>{setPlaying(true);setPaused(false);setOutputOpen(true);log('[PLAY] Vista previa local iniciada. No ejecuta el motor oficial de Roblox.');setNotice('Vista previa iniciada');};
   const stopPlay=()=>{setPlaying(false);setPaused(false);log('[STOP] Vista previa detenida.');setNotice('Vista previa detenida');};
   return <div className="app-shell">
@@ -78,7 +131,7 @@ export default function App() {
       <div className="top-actions"><button className="icon-btn" title="Deshacer (próximamente)"><Undo2 size={17}/></button><button className="icon-btn" title="Rehacer (próximamente)"><Redo2 size={17}/></button><span className="top-divider"/><button className="icon-btn" title="Ayuda"><CircleHelp size={17}/></button><div className="avatar">N</div></div>
     </header>
     <nav className="ribbon">
-      <div className="ribbon-tabs">{(['Inicio','Modelo','Prueba','Vista'] as Tab[]).map((name,i)=><button key={name} className={tab===name?'ribbon-tab active':'ribbon-tab'} onClick={()=>setTab(name)}>{[<Grid2X2 size={15}/>,<Cuboid size={15}/>,<Gamepad2 size={15}/>,<Layers3 size={15}/>][i]}{name}</button>)}</div>
+      <div className="ribbon-tabs">{(['Inicio','Modelo','Prueba','Vista'] as Tab[]).map((name,i)=><button key={name} className={tab===name?'ribbon-tab active':'ribbon-tab'} onClick={()=>{setTab(name);setMenuOpen(menuOpen===name?null:name);}}>{[<Grid2X2 size={15}/>,<Cuboid size={15}/>,<Gamepad2 size={15}/>,<Layers3 size={15}/>][i]}{name}<ChevronDown size={11}/></button>)}</div>
       <div className="ribbon-tools">
         <button className="tool-btn" onClick={()=>addObject('Part')}><Plus size={16}/> Insertar Part</button>
         <button className="tool-btn" onClick={()=>setCommandOpen(v=>!v)}><Terminal size={16}/> Comandos</button>
@@ -87,6 +140,7 @@ export default function App() {
         {!playing?<button className="play-btn" onClick={startPlay}><Play size={15} fill="currentColor"/> Play</button>:<><button className="tool-btn" onClick={()=>{setPaused(v=>!v);log(paused?'[PLAY] Reanudado.':'[PAUSE] Vista previa pausada.')}}>{paused?<Play size={15}/>:<Pause size={15}/>} {paused?'Reanudar':'Pausar'}</button><button className="stop-btn" onClick={stopPlay}><Square size={14} fill="currentColor"/> Stop</button></>}
       </div>
     </nav>
+    {menuOpen&&<div className="ribbon-menu"><div className="ribbon-menu-title">{menuOpen}</div>{menuItems[menuOpen].map(item=><button key={item.label} onClick={()=>chooseMenuItem(item.action)}>{item.label}</button>)}</div>}
     <main className="workspace">
       {explorerOpen&&<aside className="side-panel explorer">
         <div className="panel-heading"><div><PanelLeftClose size={15}/><b>EXPLORER</b></div><button className="mini-btn" onClick={()=>setExplorerOpen(false)}><X size={14}/></button></div>
