@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  Activity, Box, ChevronDown, ChevronRight, CircleHelp, Code2, Command,
+  Activity, Box, ChevronDown, CircleHelp, Command,
   Cuboid, FileCode2, Folder, Gamepad2, Grid2X2, Layers3, Maximize2,
   MoreHorizontal, PanelLeftClose, Play, Plus, Search, Settings2, ShieldCheck,
   Sparkles, Square, Terminal, Undo2, Redo2, Pause, X, Zap
