@@ -48,8 +48,8 @@ function ThreeViewport({objects,selected,onSelect,onTransform}:ThreeViewportProp
     const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setSize(host.clientWidth,host.clientHeight);renderer.domElement.className='three-canvas';host.appendChild(renderer.domElement);
     scene.add(new THREE.HemisphereLight(0xffffff,0x78906b,2));
     const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-45,90,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
-    const grid=new THREE.GridHelper(512,128,0x647b8c,0x9baeb9);grid.position.y=0.505;scene.add(grid);
-    const axes=new THREE.AxesHelper(8);axes.position.y=0.52;scene.add(axes);
+    const grid=new THREE.GridHelper(512,128,0x647b8c,0x9baeb9);grid.position.y=0.006;scene.add(grid);
+    const axes=new THREE.AxesHelper(8);axes.position.y=0.02;scene.add(axes);
     const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.dampingFactor=0.07;orbit.target.set(0,2,0);orbit.maxPolarAngle=Math.PI*0.49;orbit.minDistance=3;orbit.maxDistance=700;
     const transform=new TransformControls(camera,renderer.domElement);transform.setMode('translate');scene.add(transform);
     transform.addEventListener('dragging-changed',(event)=>{orbit.enabled=!(event as unknown as {value:boolean}).value;});
