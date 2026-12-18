@@ -86,9 +86,22 @@ function ThreeViewport({objects,selected,onSelect,onTransform}:ThreeViewportProp
     <div className="three-hint">Arrastra para orbitar · Pellizca para zoom · Toca una pieza para seleccionarla</div>
   </div>;
 }
+
+type GuiItem = {id:number;kind:'Frame'|'TextLabel'|'TextButton'|'ImageLabel';x:number;y:number;w:number;h:number;rotation:number;color:string;text:string};
+function ScreenGuiEditor({onClose,log}:{onClose:()=>void;log:(message:string)=>void}) {
+ const [items,setItems]=useState<GuiItem[]>([{id:1,kind:'Frame',x:25,y:25,w:50,h:45,rotation:0,color:'#343b59',text:'Panel'},{id:2,kind:'TextButton',x:34,y:43,w:32,h:12,rotation:0,color:'#8266ed',text:'BOTÓN'}]);
+ const [active,setActive]=useState(2);const [next,setNext]=useState(3);const drag=useRef<{id:number;sx:number;sy:number;item:GuiItem;mode:string;handle:string}|null>(null);const canvas=useRef<HTMLDivElement>(null);
+ const add=(kind:GuiItem['kind'])=>{const item:GuiItem={id:next,kind,x:35,y:35,w:30,h:14,rotation:0,color:kind==='TextButton'?'#8266ed':'#343b59',text:kind==='TextButton'?'BOTÓN':kind==='TextLabel'?'Texto nuevo':kind==='ImageLabel'?'Imagen':'Frame'};setItems(v=>[...v,item]);setActive(next);setNext(v=>v+1);log('[GUI] '+kind+' insertado en StarterGui.');};
+ const begin=(e:React.PointerEvent,id:number,mode:string,handle='')=>{e.stopPropagation();e.preventDefault();const item=items.find(v=>v.id===id);if(item){setActive(id);drag.current={id,sx:e.clientX,sy:e.clientY,item:{...item},mode,handle};}};
+ const move=(e:React.PointerEvent)=>{if(!drag.current||!canvas.current)return;const d=drag.current;const r=canvas.current.getBoundingClientRect();const dx=(e.clientX-d.sx)/r.width*100,dy=(e.clientY-d.sy)/r.height*100;setItems(v=>v.map(it=>{if(it.id!==d.id)return it;const n={...d.item};if(d.mode==='move'){n.x=Math.max(0,Math.min(100-n.w,n.x+dx));n.y=Math.max(0,Math.min(100-n.h,n.y+dy));}else if(d.mode==='rotate')n.rotation=d.item.rotation+dx*3;else{const h=d.handle;if(h.includes('e'))n.w=Math.max(5,d.item.w+dx);if(h.includes('s'))n.h=Math.max(5,d.item.h+dy);if(h.includes('w')){n.w=Math.max(5,d.item.w-dx);n.x=d.item.x+dx;}if(h.includes('n')){n.h=Math.max(5,d.item.h-dy);n.y=d.item.y+dy;}}return n;}));};
+ const selected=items.find(v=>v.id===active);
+ return <div className="gui-editor-backdrop"><div className="gui-editor"><header className="gui-editor-head"><div><b>SCREEN GUI EDITOR</b><small>Editor visual · StarterGui</small></div><button onClick={onClose}>Cerrar ✕</button></header><div className="gui-editor-layout"><aside className="gui-editor-tools"><b>INSERTAR</b>{(['Frame','TextLabel','TextButton','ImageLabel'] as const).map(k=><button key={k} onClick={()=>add(k)}>＋ {k}</button>)}<hr/><b>OBJETOS</b>{items.map(it=><button key={it.id} className={active===it.id?'active':''} onClick={()=>setActive(it.id)}>{it.kind} #{it.id}</button>)}</aside><section className="gui-editor-center"><div className="gui-device"><div className="gui-device-top">VISTA PREVIA DE PANTALLA</div><div className="gui-canvas" ref={canvas} onPointerMove={move} onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null}>{items.map(it=><div key={it.id} onPointerDown={e=>begin(e,it.id,'move')} className={'gui-item '+(active===it.id?'chosen':'')} style={{left:it.x+'%',top:it.y+'%',width:it.w+'%',height:it.h+'%',background:it.color,transform:'rotate('+it.rotation+'deg)'}}>{it.text}{active===it.id&&<><span className="gui-rotate" onPointerDown={e=>begin(e,it.id,'rotate')}>↻</span>{(['nw','n','ne','e','se','s','sw','w'] as const).map(h=><span key={h} className={'gui-handle '+h} onPointerDown={e=>begin(e,it.id,'resize',h)}/>)}</>}</div>)}</div></div></section><aside className="gui-editor-properties"><b>PROPERTIES</b>{selected?<><label>Texto<input value={selected.text} onChange={e=>setItems(v=>v.map(it=>it.id===active?{...it,text:e.target.value}:it))}/></label><label>Color<input type="color" value={selected.color} onChange={e=>setItems(v=>v.map(it=>it.id===active?{...it,color:e.target.value}:it))}/></label>{(['x','y','w','h','rotation'] as const).map(k=><label key={k}>{k.toUpperCase()}<input type="number" value={selected[k]} onChange={e=>setItems(v=>v.map(it=>it.id===active?{...it,[k]:Number(e.target.value)}:it))}/></label>)}<button className="gui-delete" onClick={()=>{setItems(v=>v.filter(it=>it.id!==active));setActive(0);}}>Eliminar objeto</button></>:<p>Selecciona un objeto.</p>}</aside></div><footer className="gui-editor-foot">Arrastra para mover · Puntos del borde para escalar · ↻ para rotar · Compatible con pantalla táctil</footer></div></div>;
+}
+
 export default function App() {
   const [tab,setTab] = useState<Tab>('Inicio');
   const [menuOpen,setMenuOpen] = useState<Tab|null>(null);
+  const [guiEditorOpen,setGuiEditorOpen] = useState(false);
   const [objects,setObjects] = useState<SceneObject[]>(initialObjects);
   const [selected,setSelected] = useState<string>('Workspace');
   const [selectedService,setSelectedService] = useState<ServiceName>('Workspace');
@@ -221,7 +234,7 @@ export default function App() {
         <div className="panel-bottom"><span className="online-dot"/> Escena local <span className="muted">•</span> {objects.length} objetos</div>
       </aside>}
       <section className="center-stage">
-        <div className="viewport-toolbar"><div className="view-label"><span className="live-dot"/><b>VISTA 3D</b><span className="muted">/</span> Escena local</div><div className="view-controls"><button className="mini-btn" onClick={()=>setServicesOpen(v=>!v)} title="Services"><Server size={15}/></button><button className="mini-btn" onClick={()=>setNotice('Vista centrada en la escena')}><Maximize2 size={15}/></button><button className="mini-btn" onClick={()=>setOutputOpen(v=>!v)}><MoreHorizontal size={16}/></button></div></div>
+        <div className="viewport-toolbar"><div className="view-label"><span className="live-dot"/><b>VISTA 3D</b><span className="muted">/</span> Escena local</div><div className="view-controls"><button className="mini-btn gui-open-btn" onClick={()=>setGuiEditorOpen(true)} title="Editor de ScreenGui">GUI</button><button className="mini-btn" onClick={()=>setServicesOpen(v=>!v)} title="Services"><Server size={15}/></button><button className="mini-btn" onClick={()=>setNotice('Vista centrada en la escena')}><Maximize2 size={15}/></button><button className="mini-btn" onClick={()=>setOutputOpen(v=>!v)}><MoreHorizontal size={16}/></button></div></div>
         <div className="viewport">
           <ThreeViewport objects={objects} selected={selected} onSelect={(id)=>{const found=objects.find(o=>String(o.id)===id);if(found){setSelected(id);setSelectedService(found.parent);}}} onTransform={(id,patch)=>setObjects(old=>old.map(o=>o.id===id?{...o,...patch}:o))}/>
           {playing&&<div className="play-overlay"><span className="play-pulse"/>{paused?'VISTA PREVIA PAUSADA':'VISTA PREVIA ACTIVA'}</div>}
@@ -241,6 +254,7 @@ export default function App() {
         </>:<div className="empty-properties"><Settings2 size={23}/><b>{selected}</b><span>Servicio del editor. Selecciona un objeto para editar sus propiedades.</span></div>}
       </aside>}
     </main>
+    {guiEditorOpen&&<ScreenGuiEditor onClose={()=>setGuiEditorOpen(false)} log={log}/>}
     <footer className="statusbar"><span><span className="online-dot"/> {notice}</span><span>NEMESIS ENGINE <b>LOCAL EDITOR</b></span><span>100%</span></footer>
     <div className="mobile-panel-toggles"><button onClick={()=>setExplorerOpen(v=>!v)}><PanelLeftClose size={16}/> Explorer</button><button onClick={()=>setServicesOpen(v=>!v)}><Server size={16}/> Services</button><button onClick={()=>setPropertiesOpen(v=>!v)}><Settings2 size={16}/> Properties</button></div>
   </div>;
