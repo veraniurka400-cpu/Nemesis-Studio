@@ -120,7 +120,7 @@ export default function App() {
   const selectedObject = objects.find(o=>String(o.id)===selected);
   const visibleObjects = useMemo(()=>objects.filter(o=>o.parent===selectedService && o.name.toLowerCase().includes(search.toLowerCase())),[objects,selectedService,search]);
   const log = (message:string) => setLogs(old=>[...old,message]);
-  const addObject = (className:'Part'|'Folder'|'Script'|'Model') => {
+  const addObject = (className:string) => {
     const id=nextId;
     const name=className==='Part'?'Part':className==='Folder'?'Folder':className==='Script'?'Script':'Model';
     const obj:SceneObject={id,name: name+(objects.filter(o=>o.className===className).length+1),className,parent:selectedService,position:[0,3,0],size:[4,1,4],rotation:[0,0,0],color:'#9274ff',transparency:0};
