@@ -1,4 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 import {
   Activity, Box, ChevronDown, CircleHelp, Command, Cuboid, FileCode2,
   Folder, Gamepad2, Grid2X2, Layers3, Maximize2, MoreHorizontal,
@@ -19,6 +22,70 @@ const initialObjects: SceneObject[] = [
   {id:2,name:'SpawnLocation',className:'SpawnLocation',parent:'Workspace',position:[0,1,0],size:[6,1,6],color:'#7770dc',transparency:0},
   {id:3,name:'Camera',className:'Camera',parent:'Workspace',position:[0,5,12],size:[1,1,1],color:'#8b91a4',transparency:1},
 ];
+type TransformMode = 'translate' | 'rotate' | 'scale';
+type ThreeViewportProps = {
+  objects: SceneObject[];
+  selected: string;
+  onSelect: (id: string) => void;
+  onTransform: (id: number, patch: Partial<SceneObject>) => void;
+};
+function ThreeViewport({objects,selected,onSelect,onTransform}:ThreeViewportProps) {
+  const hostRef=useRef<HTMLDivElement>(null);
+  const sceneRef=useRef<THREE.Scene|null>(null);
+  const cameraRef=useRef<THREE.PerspectiveCamera|null>(null);
+  const rendererRef=useRef<THREE.WebGLRenderer|null>(null);
+  const orbitRef=useRef<OrbitControls|null>(null);
+  const transformRef=useRef<TransformControls|null>(null);
+  const meshesRef=useRef<Map<number,THREE.Mesh>>(new Map());
+  const callbacksRef=useRef({onSelect,onTransform});
+  const [mode,setMode]=useState<TransformMode>('translate');
+  useEffect(()=>{callbacksRef.current={onSelect,onTransform};},[onSelect,onTransform]);
+  useEffect(()=>{
+    const host=hostRef.current;if(!host)return;
+    const scene=new THREE.Scene();scene.background=new THREE.Color('#87b9df');scene.fog=new THREE.Fog('#87b9df',260,850);
+    const camera=new THREE.PerspectiveCamera(55,1,0.1,2000);camera.position.set(34,28,42);camera.lookAt(0,2,0);
+    const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setSize(host.clientWidth,host.clientHeight);renderer.domElement.className='three-canvas';host.appendChild(renderer.domElement);
+    scene.add(new THREE.HemisphereLight(0xffffff,0x78906b,2));
+    const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-45,90,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+    const grid=new THREE.GridHelper(512,128,0x647b8c,0x9baeb9);grid.position.y=0.015;scene.add(grid);
+    const axes=new THREE.AxesHelper(8);axes.position.y=0.03;scene.add(axes);
+    const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.dampingFactor=0.07;orbit.target.set(0,2,0);orbit.maxPolarAngle=Math.PI*0.49;orbit.minDistance=3;orbit.maxDistance=700;
+    const transform=new TransformControls(camera,renderer.domElement);transform.setMode('translate');scene.add(transform);
+    transform.addEventListener('dragging-changed',(event)=>{orbit.enabled=!(event as unknown as {value:boolean}).value;});
+    transform.addEventListener('mouseUp',()=>{
+      const item=transform.object;if(!item)return;
+      const id=Number(item.userData.objectId);const data=objectsRef.current.find(o=>o.id===id);if(!data)return;
+      callbacksRef.current.onTransform(id,{position:[Number(item.position.x.toFixed(2)),Number(item.position.y.toFixed(2)),Number(item.position.z.toFixed(2))],size:[Number((data.size[0]*item.scale.x).toFixed(2)),Number((data.size[1]*item.scale.y).toFixed(2)),Number((data.size[2]*item.scale.z).toFixed(2))]});
+      item.scale.set(1,1,1);
+    });
+    const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();
+    const pick=(event:PointerEvent)=>{if(transform.dragging)return;const rect=renderer.domElement.getBoundingClientRect();pointer.x=((event.clientX-rect.left)/rect.width)*2-1;pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects([...meshesRef.current.values()],false);if(hits.length){const id=hits[0].object.userData.objectId;if(id!==undefined)callbacksRef.current.onSelect(String(id));}};
+    renderer.domElement.addEventListener('pointerdown',pick);
+    const resize=new ResizeObserver(()=>{if(!host.clientWidth||!host.clientHeight)return;camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight);});resize.observe(host);
+    let frame=0;const animate=()=>{frame=requestAnimationFrame(animate);orbit.update();renderer.render(scene,camera);};animate();
+    sceneRef.current=scene;cameraRef.current=camera;rendererRef.current=renderer;orbitRef.current=orbit;transformRef.current=transform;
+    return()=>{cancelAnimationFrame(frame);resize.disconnect();renderer.domElement.removeEventListener('pointerdown',pick);transform.detach();transform.dispose();orbit.dispose();renderer.dispose();renderer.domElement.remove();scene.clear();sceneRef.current=null;cameraRef.current=null;rendererRef.current=null;orbitRef.current=null;transformRef.current=null;meshesRef.current.clear();};
+  },[]);
+  const objectsRef=useRef(objects);objectsRef.current=objects;
+  useEffect(()=>{
+    const scene=sceneRef.current,transform=transformRef.current;if(!scene||!transform)return;
+    transform.detach();for(const mesh of meshesRef.current.values()){scene.remove(mesh);mesh.geometry.dispose();const material=mesh.material;if(Array.isArray(material))material.forEach(m=>m.dispose());else material.dispose();}meshesRef.current.clear();
+    for(const obj of objects){
+      if(obj.className==='Folder'||obj.className==='Script'||obj.className==='Camera')continue;
+      const geometry=new THREE.BoxGeometry(1,1,1);
+      const material=new THREE.MeshStandardMaterial({color:obj.color,transparent:obj.transparency>0,opacity:1-obj.transparency,roughness:0.78});
+      const mesh=new THREE.Mesh(geometry,material);mesh.name=obj.name;mesh.userData.objectId=obj.id;mesh.position.set(...obj.position);mesh.scale.set(...obj.size);mesh.castShadow=true;mesh.receiveShadow=true;
+      if(obj.className==='Baseplate'){mesh.position.y=obj.position[1]-0.5;mesh.receiveShadow=true;}
+      if(obj.className==='SpawnLocation'){mesh.position.y=obj.position[1]+0.55;}
+      scene.add(mesh);meshesRef.current.set(obj.id,mesh);
+    }
+    const active=meshesRef.current.get(Number(selected));if(active){transform.attach(active);transform.setMode(mode);}
+  },[objects,selected,mode]);
+  return <div className="three-viewport-host" ref={hostRef}>
+    <div className="three-tools"><button className={mode==='translate'?'selected':''} onClick={()=>setMode('translate')} title="Mover (W)">Mover</button><button className={mode==='rotate'?'selected':''} onClick={()=>setMode('rotate')} title="Rotar (E)">Rotar</button><button className={mode==='scale'?'selected':''} onClick={()=>setMode('scale')} title="Escalar (R)">Escalar</button><button onClick={()=>{const c=orbitRef.current;if(c){c.target.set(0,2,0);c.update();}}}>Centrar</button></div>
+    <div className="three-hint">Arrastra para orbitar · Pellizca para zoom · Toca una pieza para seleccionarla</div>
+  </div>;
+}
 export default function App() {
   const [tab,setTab] = useState<Tab>('Inicio');
   const [menuOpen,setMenuOpen] = useState<Tab|null>(null);
@@ -126,7 +193,7 @@ export default function App() {
   const stopPlay=()=>{setPlaying(false);setPaused(false);log('[STOP] Vista previa detenida.');setNotice('Vista previa detenida');};
   return <div className="app-shell">
     <header className="topbar">
-      <div className="brand"><div className="brand-mark"><Cuboid size={20}/></div><div><b>NEMESIS <span>STUDIO</span></b><small>MOBILE EDITION <i>V1.1</i></small></div></div>
+      <div className="brand"><div className="brand-mark"><Cuboid size={20}/></div><div><b>NEMESIS <span>STUDIO</span></b><small>MOBILE EDITION <i>V1.2</i></small></div></div>
       <div className="top-center"><span className="project-dot"/><span>Proyecto sin título</span><ChevronDown size={14}/><span className="saved">Sesión local</span></div>
       <div className="top-actions"><button className="icon-btn" title="Deshacer (próximamente)"><Undo2 size={17}/></button><button className="icon-btn" title="Rehacer (próximamente)"><Redo2 size={17}/></button><span className="top-divider"/><button className="icon-btn" title="Ayuda"><CircleHelp size={17}/></button><div className="avatar">N</div></div>
     </header>
@@ -156,9 +223,7 @@ export default function App() {
       <section className="center-stage">
         <div className="viewport-toolbar"><div className="view-label"><span className="live-dot"/><b>VISTA 3D</b><span className="muted">/</span> Escena local</div><div className="view-controls"><button className="mini-btn" onClick={()=>setServicesOpen(v=>!v)} title="Services"><Server size={15}/></button><button className="mini-btn" onClick={()=>setNotice('Vista centrada en la escena')}><Maximize2 size={15}/></button><button className="mini-btn" onClick={()=>setOutputOpen(v=>!v)}><MoreHorizontal size={16}/></button></div></div>
         <div className="viewport">
-          <div className="viewport-glow"/><div className="axis axis-x"/><div className="axis axis-z"/><div className="grid-floor"><div className="grid-cross"/></div>
-          <div className="scene-placeholder"><div className="cube-outer"><div className="cube-face front"/><div className="cube-face side"/><div className="cube-face top"/></div><div className="cube-shadow"/></div>
-          <div className="viewport-hint"><span className="hint-key">W</span><span className="hint-key">A</span><span className="hint-key">S</span><span className="hint-key">D</span><span className="hint-text">Vista previa del editor local</span></div>
+          <ThreeViewport objects={objects} selected={selected} onSelect={(id)=>{const found=objects.find(o=>String(o.id)===id);if(found){setSelected(id);setSelectedService(found.parent);}}} onTransform={(id,patch)=>setObjects(old=>old.map(o=>o.id===id?{...o,...patch}:o))}/>
           {playing&&<div className="play-overlay"><span className="play-pulse"/>{paused?'VISTA PREVIA PAUSADA':'VISTA PREVIA ACTIVA'}</div>}
           <div className="viewport-empty-note"><Sparkles size={14}/> {selectedObject?selectedObject.name+' seleccionado':'Selecciona un objeto en Explorer'}</div>
         </div>
