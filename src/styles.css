@@ -29,3 +29,12 @@
 .empty-properties b{color:#d6dced}
 @media(max-width:850px){.services-panel{width:180px}}
 @media(max-width:620px){.services-panel{position:absolute;z-index:5;top:0;bottom:0;right:0;width:min(78vw,220px);box-shadow:-8px 0 25px #0005}.mobile-panel-toggles{gap:5px}.mobile-panel-toggles button{font-size:9px}}
+
+/* V1.2 ribbon dropdown menus */
+.ribbon{position:relative;z-index:8}
+.ribbon-menu{position:absolute;z-index:20;top:120px;left:12px;min-width:205px;max-width:calc(100vw - 24px);padding:8px;border:1px solid #49406f;border-radius:9px;background:#151827;box-shadow:0 16px 38px #000b;display:flex;flex-direction:column;gap:4px;animation:rise .16s ease}
+.ribbon-menu-title{padding:7px 9px 9px;color:#a997ff;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid #2c3044;margin-bottom:3px}
+.ribbon-menu button{width:100%;border:0;border-radius:6px;background:transparent;color:#c1c9d9;text-align:left;padding:10px;font-size:11px}
+.ribbon-menu button:hover,.ribbon-menu button:focus{outline:0;background:#292343;color:#e5deff}
+.ribbon-tab{white-space:nowrap}
+@media(max-width:620px){.ribbon-menu{top:104px;left:7px}.ribbon-menu button{padding:12px;font-size:12px}}
