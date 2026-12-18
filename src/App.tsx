@@ -51,7 +51,7 @@ function ThreeViewport({objects,selected,onSelect,onTransform}:ThreeViewportProp
     const grid=new THREE.GridHelper(512,128,0x647b8c,0x9baeb9);grid.position.y=0.006;scene.add(grid);
     const axes=new THREE.AxesHelper(8);axes.position.y=0.02;scene.add(axes);
     const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.dampingFactor=0.07;orbit.target.set(0,2,0);orbit.maxPolarAngle=Math.PI*0.49;orbit.minDistance=3;orbit.maxDistance=700;
-    const transform=new TransformControls(camera,renderer.domElement);transform.setMode('translate');scene.add(transform);
+    const transform=new TransformControls(camera,renderer.domElement);transform.setMode('translate');scene.add(transform.getHelper());
     transform.addEventListener('dragging-changed',(event)=>{orbit.enabled=!(event as unknown as {value:boolean}).value;});
     transform.addEventListener('mouseUp',()=>{
       const item=transform.object;if(!item)return;
