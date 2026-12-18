@@ -50,3 +50,21 @@
 .viewport-empty-note{z-index:2;pointer-events:none;color:#fff;text-shadow:0 1px 4px #234}
 .play-overlay{z-index:4;pointer-events:none}
 @media(max-width:620px){.three-tools{top:8px;left:8px;gap:2px;padding:4px}.three-tools button{padding:8px 9px;font-size:9px}.three-hint{bottom:8px;left:8px;font-size:8px}}
+
+.gui-editor-backdrop{position:fixed;inset:0;z-index:80;background:#050711ef;display:grid;place-items:center;padding:12px;backdrop-filter:blur(8px)}
+.gui-editor{width:min(1180px,100%);height:min(820px,96vh);display:flex;flex-direction:column;border:1px solid #4a416d;border-radius:13px;background:#101522;box-shadow:0 25px 80px #000b;overflow:hidden}
+.gui-editor-head,.gui-editor-foot{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#151b2a;border-bottom:1px solid #2b3246}
+.gui-editor-head b{display:block;font-size:12px;letter-spacing:1px;color:#c8bcff}.gui-editor-head small{display:block;margin-top:4px;color:#8793aa;font-size:10px}
+.gui-editor-head button,.gui-editor-tools button,.gui-editor-properties button{border:1px solid #343d55;border-radius:6px;background:#20283a;color:#d4dced;padding:8px 10px;font-size:10px}
+.gui-editor-layout{display:flex;flex:1;min-height:0}.gui-editor-tools,.gui-editor-properties{width:170px;flex-shrink:0;display:flex;flex-direction:column;gap:7px;padding:12px;background:#121827;overflow:auto}
+.gui-editor-tools b,.gui-editor-properties>b{font-size:9px;letter-spacing:1px;color:#9ba8c1;margin:4px 0}.gui-editor-tools button{text-align:left}.gui-editor-tools button.active{background:#352c58;border-color:#8b75e8;color:#e5ddff}.gui-editor-tools hr{width:100%;border:0;border-top:1px solid #2b3246;margin:5px 0}
+.gui-editor-center{flex:1;min-width:0;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse,#202a40,#0c111b)}
+.gui-device{width:min(100%,560px);height:min(100%,620px);display:flex;flex-direction:column;padding:8px;border:1px solid #56627a;border-radius:16px;background:#080c14;box-shadow:0 15px 40px #0008}
+.gui-device-top{text-align:center;padding:5px;color:#72809a;font:9px 'DM Mono'}.gui-canvas{position:relative;flex:1;overflow:hidden;border-radius:7px;background:linear-gradient(145deg,#24334b,#111b2d);touch-action:none}
+.gui-item{position:absolute;display:grid;place-items:center;min-width:20px;min-height:18px;color:white;font-size:clamp(8px,1.6vw,13px);font-weight:800;user-select:none;touch-action:none;cursor:move;transform-origin:center}.gui-item.chosen{outline:1px solid #b7a4ff;box-shadow:0 0 0 1px #8c70ff66}
+.gui-handle{position:absolute;width:10px;height:10px;border:1px solid #fff;border-radius:2px;background:#8d74ff;z-index:4;touch-action:none}
+.gui-handle.nw{left:-5px;top:-5px}.gui-handle.n{left:calc(50% - 5px);top:-5px}.gui-handle.ne{right:-5px;top:-5px}.gui-handle.e{right:-5px;top:calc(50% - 5px)}.gui-handle.se{right:-5px;bottom:-5px}.gui-handle.s{left:calc(50% - 5px);bottom:-5px}.gui-handle.sw{left:-5px;bottom:-5px}.gui-handle.w{left:-5px;top:calc(50% - 5px)}
+.gui-rotate{position:absolute;left:calc(50% - 10px);top:-29px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#f1c66c;color:#30240a;font-size:14px;cursor:grab;touch-action:none}
+.gui-editor-properties label{display:flex;flex-direction:column;gap:5px;color:#8e9bb3;font-size:9px}.gui-editor-properties input{width:100%;min-width:0;border:1px solid #303a50;border-radius:5px;background:#0b111c;color:#e1e7f2;padding:7px;font:10px 'DM Mono'}.gui-editor-properties input[type=color]{height:30px;padding:2px}.gui-editor-properties .gui-delete{margin-top:8px;background:#482630;color:#ffb0bb}
+.gui-editor-foot{justify-content:center;border-top:1px solid #2b3246;border-bottom:0;color:#8f9bb2;font-size:9px;text-align:center}
+@media(max-width:650px){.gui-editor-backdrop{padding:0}.gui-editor{height:100vh;border-radius:0}.gui-editor-tools{width:112px;padding:7px}.gui-editor-properties{width:118px;padding:7px}.gui-editor-center{padding:6px}.gui-device{height:100%;padding:5px}.gui-editor-tools button,.gui-editor-head button{font-size:9px;padding:7px 5px}.gui-editor-foot{font-size:8px;padding:9px 5px}}
