@@ -56,7 +56,7 @@ function ThreeViewport({objects,selected,onSelect,onTransform}:ThreeViewportProp
     transform.addEventListener('mouseUp',()=>{
       const item=transform.object;if(!item)return;
       const id=Number(item.userData.objectId);const data=objectsRef.current.find(o=>o.id===id);if(!data)return;
-      callbacksRef.current.onTransform(id,{position:[Number(item.position.x.toFixed(2)),Number(item.position.y.toFixed(2)),Number(item.position.z.toFixed(2))],size:[Number((data.size[0]*item.scale.x).toFixed(2)),Number((data.size[1]*item.scale.y).toFixed(2)),Number((data.size[2]*item.scale.z).toFixed(2))]});
+      callbacksRef.current.onTransform(id,{position:[Number(item.position.x.toFixed(2)),Number(item.position.y.toFixed(2)),Number(item.position.z.toFixed(2))],size:[Number((data.size[0]*item.scale.x).toFixed(2)),Number((data.size[1]*item.scale.y).toFixed(2)),Number((data.size[2]*item.scale.z).toFixed(2))],rotation:[Number(THREE.MathUtils.radToDeg(item.rotation.x).toFixed(1)),Number(THREE.MathUtils.radToDeg(item.rotation.y).toFixed(1)),Number(THREE.MathUtils.radToDeg(item.rotation.z).toFixed(1))]});
       item.scale.set(1,1,1);
     });
     const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();
