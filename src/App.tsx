@@ -13,14 +13,14 @@ type Tab = 'Inicio' | 'Modelo' | 'Prueba' | 'Vista';
 type ServiceName = 'Workspace' | 'Players' | 'Lighting' | 'ReplicatedStorage' | 'ServerStorage' | 'ServerScriptService' | 'StarterGui' | 'StarterPlayer' | 'SoundService' | 'TextChatService';
 type SceneObject = {
   id: number; name: string; className: string; parent: ServiceName;
-  position: [number, number, number]; size: [number, number, number];
+  position: [number, number, number]; size: [number, number, number]; rotation: [number, number, number];
   color: string; transparency: number;
 };
 const services: ServiceName[] = ['Workspace','Players','Lighting','ReplicatedStorage','ServerStorage','ServerScriptService','StarterGui','StarterPlayer','SoundService','TextChatService'];
 const initialObjects: SceneObject[] = [
-  {id:1,name:'Baseplate',className:'Part',parent:'Workspace',position:[0,0,0],size:[512,1,512],color:'#48a879',transparency:0},
-  {id:2,name:'SpawnLocation',className:'SpawnLocation',parent:'Workspace',position:[0,1,0],size:[6,1,6],color:'#7770dc',transparency:0},
-  {id:3,name:'Camera',className:'Camera',parent:'Workspace',position:[0,5,12],size:[1,1,1],color:'#8b91a4',transparency:1},
+  {id:1,name:'Baseplate',className:'Part',parent:'Workspace',position:[0,0,0],size:[512,1,512],rotation:[0,0,0],color:'#48a879',transparency:0},
+  {id:2,name:'SpawnLocation',className:'SpawnLocation',parent:'Workspace',position:[0,1,0],size:[6,1,6],rotation:[0,0,0],color:'#7770dc',transparency:0},
+  {id:3,name:'Camera',className:'Camera',parent:'Workspace',position:[0,5,12],size:[1,1,1],rotation:[0,0,0],color:'#8b91a4',transparency:1},
 ];
 type TransformMode = 'translate' | 'rotate' | 'scale';
 type ThreeViewportProps = {
@@ -74,7 +74,7 @@ function ThreeViewport({objects,selected,onSelect,onTransform}:ThreeViewportProp
       if(obj.className==='Folder'||obj.className==='Script'||obj.className==='Camera')continue;
       const geometry=new THREE.BoxGeometry(1,1,1);
       const material=new THREE.MeshStandardMaterial({color:obj.color,transparent:obj.transparency>0,opacity:1-obj.transparency,roughness:0.78});
-      const mesh=new THREE.Mesh(geometry,material);mesh.name=obj.name;mesh.userData.objectId=obj.id;mesh.position.set(...obj.position);mesh.scale.set(...obj.size);mesh.castShadow=true;mesh.receiveShadow=true;
+      const mesh=new THREE.Mesh(geometry,material);mesh.name=obj.name;mesh.userData.objectId=obj.id;mesh.position.set(...obj.position);mesh.rotation.set(THREE.MathUtils.degToRad(obj.rotation[0]),THREE.MathUtils.degToRad(obj.rotation[1]),THREE.MathUtils.degToRad(obj.rotation[2]));mesh.scale.set(...obj.size);mesh.castShadow=true;mesh.receiveShadow=true;
       if(obj.className==='Baseplate'){mesh.position.y=obj.position[1]-0.5;mesh.receiveShadow=true;}
       if(obj.className==='SpawnLocation'){mesh.position.y=obj.position[1]+0.55;}
       scene.add(mesh);meshesRef.current.set(obj.id,mesh);
@@ -110,7 +110,7 @@ export default function App() {
   const addObject = (className:'Part'|'Folder'|'Script'|'Model') => {
     const id=nextId;
     const name=className==='Part'?'Part':className==='Folder'?'Folder':className==='Script'?'Script':'Model';
-    const obj:SceneObject={id,name: name+(objects.filter(o=>o.className===className).length+1),className,parent:selectedService,position:[0,3,0],size:[4,1,4],color:'#9274ff',transparency:0};
+    const obj:SceneObject={id,name: name+(objects.filter(o=>o.className===className).length+1),className,parent:selectedService,position:[0,3,0],size:[4,1,4],rotation:[0,0,0],color:'#9274ff',transparency:0};
     setObjects(old=>[...old,obj]); setNextId(id+1); setSelected(String(id));
     log('[INSERT] '+obj.name+' añadido a '+selectedService+'.'); setNotice(obj.name+' creado');
   };
@@ -118,7 +118,7 @@ export default function App() {
     if(!selectedObject)return;
     setObjects(old=>old.map(o=>o.id===selectedObject.id?{...o,...patch}:o));
   };
-  const updateVector=(key:'position'|'size',index:number,value:string)=>{
+  const updateVector=(key:'position'|'size'|'rotation',index:number,value:string)=>{
     if(!selectedObject)return;
     const parsed=Number(value); if(!Number.isFinite(parsed))return;
     const next=[...selectedObject[key]] as [number,number,number]; next[index]=parsed;
@@ -236,7 +236,7 @@ export default function App() {
         <div className="panel-heading"><div><Settings2 size={15}/><b>PROPERTIES</b></div><button className="mini-btn" onClick={()=>setPropertiesOpen(false)}><X size={14}/></button></div>
         {selectedObject?<><div className="selected-card"><div className="selected-icon"><Box size={19}/></div><div><b>{selectedObject.name}</b><small>{selectedObject.className}</small></div><button className="mini-btn danger-btn" onClick={deleteSelected} title="Eliminar"><Trash2 size={14}/></button></div>
           <div className="property-section"><div className="section-title">GENERAL <ChevronDown size={13}/></div><label className="edit-property">Name<input value={selectedObject.name} onChange={e=>updateSelected({name:e.target.value})}/></label><div className="property-row"><span>ClassName</span><strong>{selectedObject.className}</strong></div><div className="property-row"><span>Parent</span><strong>{selectedObject.parent}</strong></div></div>
-          <div className="property-section"><div className="section-title">TRANSFORM <ChevronDown size={13}/></div>{(['position','size'] as const).map(key=><div className="property-row stacked" key={key}><span>{key==='position'?'Position':'Size'}</span><div className="vector-values">{selectedObject[key].map((v,i)=><input aria-label={key+' '+i} key={i} type="number" step="0.1" value={v} onChange={e=>updateVector(key,i,e.target.value)}/>)}</div></div>)}</div>
+          <div className="property-section"><div className="section-title">TRANSFORM <ChevronDown size={13}/></div>{(['position','rotation','size'] as const).map(key=><div className="property-row stacked" key={key}><span>{key==='position'?'Position':key==='rotation'?'Rotation (°)':'Size'}</span><div className="vector-values">{selectedObject[key].map((v,i)=><input aria-label={key+' '+i} key={i} type="number" step="0.1" value={v} onChange={e=>updateVector(key,i,e.target.value)}/>)}</div></div>)}</div>
           <div className="property-section"><div className="section-title">APPEARANCE <ChevronDown size={13}/></div><label className="edit-property color-edit">Color<input type="color" value={selectedObject.color} onChange={e=>updateSelected({color:e.target.value})}/></label><label className="edit-property">Transparency <input type="number" min="0" max="1" step="0.1" value={selectedObject.transparency} onChange={e=>updateSelected({transparency:Math.max(0,Math.min(1,Number(e.target.value)))})}/></label></div>
         </>:<div className="empty-properties"><Settings2 size={23}/><b>{selected}</b><span>Servicio del editor. Selecciona un objeto para editar sus propiedades.</span></div>}
       </aside>}
