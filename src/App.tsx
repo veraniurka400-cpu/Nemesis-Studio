@@ -128,6 +128,8 @@ export default function App() {
     if(!selectedObject)return;
     log('[DELETE] '+selectedObject.name+' eliminado.'); setObjects(old=>old.filter(o=>o.id!==selectedObject.id)); setSelected(selectedService); setNotice('Objeto eliminado');
   };
+  const startPlay=()=>{setPlaying(true);setPaused(false);setOutputOpen(true);log('[PLAY] Vista previa local iniciada. No ejecuta el motor oficial de Roblox.');setNotice('Vista previa iniciada');};
+  const stopPlay=()=>{setPlaying(false);setPaused(false);log('[STOP] Vista previa detenida.');setNotice('Vista previa detenida');};
   const runCommand=()=>{
     const value=command.trim(); if(!value)return;
     const lower=value.toLowerCase();
@@ -189,8 +191,6 @@ export default function App() {
     ]
   };
   const chooseMenuItem=(action:()=>void)=>{action();setMenuOpen(null);};
-  const startPlay=()=>{setPlaying(true);setPaused(false);setOutputOpen(true);log('[PLAY] Vista previa local iniciada. No ejecuta el motor oficial de Roblox.');setNotice('Vista previa iniciada');};
-  const stopPlay=()=>{setPlaying(false);setPaused(false);log('[STOP] Vista previa detenida.');setNotice('Vista previa detenida');};
   return <div className="app-shell">
     <header className="topbar">
       <div className="brand"><div className="brand-mark"><Cuboid size={20}/></div><div><b>NEMESIS <span>STUDIO</span></b><small>MOBILE EDITION <i>V1.2</i></small></div></div>
