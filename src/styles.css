@@ -5,3 +5,27 @@
 @media(max-width:850px){.side-panel{width:190px}.properties{width:205px}.top-center{display:none}.brand{min-width:0}.ribbon{padding:0 9px}.ribbon-tab,.tool-btn{padding:8px}.ribbon-tab{font-size:10px}.tool-btn{font-size:0;gap:0}.tool-btn svg{width:17px;height:17px}.play-btn,.stop-btn{padding:8px 11px}}
 @media(max-width:620px){.app-shell{min-height:520px}.topbar{height:55px;padding:0 11px}.brand-mark{width:32px;height:32px}.brand b{font-size:12px}.top-actions{gap:3px}.ribbon{min-height:49px;overflow-x:auto}.ribbon-tabs{gap:1px}.ribbon-tab{padding:8px 9px;font-size:10px}.ribbon-tools .tool-btn{display:none}.side-panel{width:170px}.properties{width:180px}.workspace{position:relative}.explorer,.properties{position:absolute;z-index:4;top:0;bottom:0;box-shadow:8px 0 25px #0005}.explorer{left:0}.properties{right:0;box-shadow:-8px 0 25px #0005}.center-stage{width:100%}.mobile-panel-toggles{height:34px;display:flex;align-items:center;justify-content:center;gap:10px;background:#10131c;border-top:1px solid var(--line)}.mobile-panel-toggles button{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:#9ca7bb;font-size:10px}.statusbar{height:23px}.viewport-empty-note{font-size:10px}.hint-text{display:none}.brand small{font-size:8px}}
 @media(max-width:390px){.ribbon-tab{font-size:0;gap:0}.ribbon-tab svg{width:17px;height:17px}.properties,.explorer{width:min(78vw,220px)}.statusbar>span:nth-child(2){display:none}}
+
+/* V1.1 functional editor panels */
+.explorer-actions{display:flex;gap:4px;padding:8px 7px;border-top:1px solid var(--line);flex-wrap:wrap}
+.explorer-actions button{display:flex;align-items:center;gap:4px;border:1px solid #30364b;border-radius:5px;background:#171c29;color:#b9c3d7;padding:6px 7px;font-size:9px}
+.explorer-actions button:hover{background:#292343;color:#d8ceff}
+.service-item{font-weight:700}
+.services-panel{width:205px;border-left:1px solid var(--line);border-right:0}
+.services-list{padding:7px;overflow:auto}
+.service-row{width:100%;display:flex;align-items:center;gap:8px;border:0;border-radius:5px;padding:9px 7px;background:transparent;color:#9ba5ba;text-align:left;font-size:10px}
+.service-row span{flex:1;overflow-wrap:anywhere}
+.service-row:hover,.service-row.active{background:#282343;color:#c7baff}
+.service-foot{margin-top:auto;padding:10px;border-top:1px solid var(--line);font-size:9px;color:#78839a}
+.edit-property{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;color:#8490a6;font-size:10px}
+.edit-property input:not([type=color]){width:58%;min-width:0;border:1px solid #30384c;border-radius:4px;background:#0c111a;color:#d8deeb;padding:6px;font:10px 'DM Mono'}
+.edit-property input:focus,.vector-values input:focus{outline:1px solid var(--accent);border-color:var(--accent)}
+.edit-property input[type=color]{width:42px;height:25px;border:1px solid #30384c;border-radius:4px;background:#0c111a;padding:2px}
+.color-edit{min-height:34px}
+.vector-values input{width:33.33%;min-width:0;text-align:center;padding:6px 2px;border:1px solid #2a3245;border-radius:4px;background:#0c111a;color:#aab4c8;font:9px 'DM Mono'}
+.danger-btn{color:#ff8d9d}
+.empty-properties{display:flex;flex-direction:column;align-items:center;gap:10px;padding:25px 15px;text-align:center;color:#8994aa;font-size:10px}
+.empty-properties svg{color:#a28aff}
+.empty-properties b{color:#d6dced}
+@media(max-width:850px){.services-panel{width:180px}}
+@media(max-width:620px){.services-panel{position:absolute;z-index:5;top:0;bottom:0;right:0;width:min(78vw,220px);box-shadow:-8px 0 25px #0005}.mobile-panel-toggles{gap:5px}.mobile-panel-toggles button{font-size:9px}}
